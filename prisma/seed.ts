@@ -5,7 +5,33 @@ import { PrismaClient } from '@prisma/client'
 
 const prisma = new PrismaClient()
 
+async function provisionDemoAccounts() {
+  // Bootstrap only from private hosting variables. Never overwrite an existing
+  // password or reactivate a disabled seller on a subsequent seed.
+  const isHash = (value: string | undefined): value is string =>
+    typeof value === 'string' && /^scrypt-v1\$[a-f0-9]{32}\$[a-f0-9]{128}$/.test(value);
+  const adminHash = process.env.DEMO_ADMIN_HASH;
+  if (isHash(adminHash)) {
+    await prisma.adminAccount.upsert({
+      where: { username: 'admin.demo' }, update: {},
+      create: { username: 'admin.demo', passwordHash: adminHash },
+    });
+  }
+  const sellers = [
+    { usuario: 'vendedor01', nombre: 'Vendedor 01', hash: process.env.DEMO_SELLER_01_HASH },
+    { usuario: 'vendedor02', nombre: 'Vendedor 02', hash: process.env.DEMO_SELLER_02_HASH },
+  ];
+  for (const seller of sellers) {
+    if (!isHash(seller.hash)) continue;
+    await prisma.vendedor.upsert({
+      where: { usuario: seller.usuario }, update: {},
+      create: { usuario: seller.usuario, nombre: seller.nombre, contrasena: seller.hash, autorizado: true },
+    });
+  }
+}
+
 async function main() {
+  await provisionDemoAccounts()
   await repairVehicleImages(prisma)
   const existingVehicles = await prisma.vehiculo.count()
 
