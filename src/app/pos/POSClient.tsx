@@ -27,7 +27,7 @@ import {
   X,
   Sparkles,
 } from "lucide-react";
-import SalesSummary from "./SalesSummary";
+import ShiftSummary from "./ShiftSummary";
 import { calculatePayment } from "@/lib/pos/payment";
 import "./pos.css";
 import POSTicketModal, { POSTicketData } from "@/components/POSTicketModal";
@@ -286,8 +286,7 @@ export default function POSClient({
         cambio: cambioEfectivo,
         descuento: descuentoComercial,
         plazoMeses: metodoPago === "financiamiento" ? plazoMeses : null,
-        notasVenta,
-        vendedorNombre: defaultVendedor.nombre
+        notasVenta
       };
 
       if (metodoPago === "contactless") {
@@ -429,16 +428,17 @@ export default function POSClient({
             </div>
             <div className="text-left hidden sm:block">
               <p className="font-bold text-[11px] text-ink leading-tight">{defaultVendedor.nombre}</p>
-              <p className="text-[9px] text-muted font-mono">Asesor Concierge</p>
+              <p className="text-[9px] text-muted font-mono">Vendedor autorizado</p>
             </div>
           </div>
 
           <button
             onClick={() => setShowShiftDrawer(!showShiftDrawer)}
+            disabled={loading || !!contactlessSession}
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-accent/20 hover:bg-accent/30 text-brand border border-accent/40 text-xs font-semibold backdrop-blur-md transition-all shadow-sm"
           >
             <TrendingUp size={14} />
-            <span className="hidden sm:inline">Historial</span>
+            <span className="hidden sm:inline">Corte de caja</span>
           </button>
 
           <ResumeLink
@@ -1187,7 +1187,7 @@ export default function POSClient({
                 <div className="flex items-center justify-between pb-4 border-b border-line">
                   <div className="flex items-center gap-2">
                     <TrendingUp size={18} className="text-brand" />
-                    <h3 className="font-bold text-ink text-base">Historial de operaciones</h3>
+                    <h3 className="font-bold text-ink text-base">Corte de caja del turno</h3>
                   </div>
                   <button
                     onClick={() => setShowShiftDrawer(false)}
@@ -1197,7 +1197,7 @@ export default function POSClient({
                   </button>
                 </div>
 
-                <SalesSummary />
+                <ShiftSummary />
               </div>
 
 

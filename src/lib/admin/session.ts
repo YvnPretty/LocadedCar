@@ -48,6 +48,8 @@ export function isSameOrigin(request: Request) {
   if (!origin || request.headers.get('sec-fetch-site') === 'cross-site') return false;
   // Railway terminates HTTPS before forwarding to Next over HTTP. Use the
   // service's trusted public domain, never a caller-supplied forwarded host.
+  const renderUrl = process.env.RENDER_EXTERNAL_URL?.trim();
+  if (renderUrl) return origin === new URL(renderUrl).origin;
   const publicDomain = process.env.RAILWAY_PUBLIC_DOMAIN?.trim();
   if (publicDomain) return origin === `https://${publicDomain}`;
   const expected = new URL(request.url);

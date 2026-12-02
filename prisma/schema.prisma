@@ -61,6 +61,9 @@ model Vendedor {
   nombre       String
   usuario      String        @unique
   contrasena   String
+  autorizado   Boolean       @default(false)
+  sesiones     VendedorSession[]
+  turnos       TurnoCaja[]
   
   transacciones Transaccion[]
   
@@ -76,6 +79,9 @@ model Transaccion {
   colorHex     String?
   modalidad    String?
   metodoPago   String?
+  turnoId      String?
+  turno        TurnoCaja?    @relation(fields: [turnoId], references: [id])
+  @@index([turnoId])
   
   vehiculoId   String
   vehiculo     Vehiculo      @relation(fields: [vehiculoId], references: [id])
@@ -116,4 +122,28 @@ model AdminLoginLimit {
   key String @id
   attempts Int @default(0)
   resetsAt DateTime
+}
+
+model VendedorSession {
+  tokenHash String @id
+  vendedorId String
+  vendedor Vendedor @relation(fields: [vendedorId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  @@index([expiresAt])
+}
+
+model TurnoCaja {
+  id String @id @default(uuid())
+  vendedorId String
+  vendedor Vendedor @relation(fields: [vendedorId], references: [id])
+  activoKey String? @unique
+  apertura DateTime @default(now())
+  cierre DateTime?
+  fondoCentavos BigInt
+  contadoCentavos BigInt?
+  esperadoCentavos BigInt?
+  diferenciaCentavos BigInt?
+  corteJson String?
+  transacciones Transaccion[]
+  @@index([vendedorId, apertura])
 }
