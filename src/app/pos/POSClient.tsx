@@ -116,6 +116,7 @@ export default function POSClient({
   const [ticketData, setTicketData] = useState<POSTicketData | null>(null);
   const [isTicketOpen, setIsTicketOpen] = useState(false);
   const [showShiftDrawer, setShowShiftDrawer] = useState(false);
+  const [shiftClosed, setShiftClosed] = useState(false);
   const [time, setTime] = useState<string>("");
   const [contactlessSession, setContactlessSession] = useState<{
     id: string;
@@ -238,7 +239,7 @@ export default function POSClient({
 
   // Submit Sale / Process POS
   const handleProcessSale = async () => {
-    if (submitting.current) return;
+    if (submitting.current || shiftClosed) return;
     if (!selectedCar) {
       setErrorMsg("Seleccione un vehículo del catálogo.");
       return;
@@ -1129,10 +1130,10 @@ export default function POSClient({
 
             <button
               onClick={handleProcessSale}
-              disabled={loading || !selectedCar || selectedCar.estado !== "disponible" || (metodoPago === "contactless" && contactlessSession?.status === "pending")}
+              disabled={shiftClosed || loading || !selectedCar || selectedCar.estado !== "disponible" || (metodoPago === "contactless" && contactlessSession?.status === "pending")}
               className="w-full py-4 rounded-2xl font-black text-sm uppercase tracking-wider bg-gradient-to-r from-accent via-accent to-accent hover:from-accent hover:to-accent text-black shadow-lg shadow-accent/25 active:scale-[0.99] transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
             >
-              {loading ? (
+              {shiftClosed ? 'Turno cerrado · abre otro turno' : loading ? (
                 <>
                   <span className="w-4 h-4 rounded-full border-2 border-black border-t-transparent animate-spin"></span>
                   Registrando operación…
@@ -1190,14 +1191,14 @@ export default function POSClient({
                     <h3 className="font-bold text-ink text-base">Corte de caja del turno</h3>
                   </div>
                   <button
-                    onClick={() => setShowShiftDrawer(false)}
+                    onClick={() => { if (shiftClosed) window.location.reload(); else setShowShiftDrawer(false); }}
                     className="p-1 rounded-full text-muted hover:text-ink"
                   >
                     <X size={18} />
                   </button>
                 </div>
 
-                <ShiftSummary />
+                <ShiftSummary onClosed={() => setShiftClosed(true)} />
               </div>
 
 

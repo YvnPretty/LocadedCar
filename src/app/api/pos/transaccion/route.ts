@@ -1,13 +1,13 @@
 import { resolveVehicleImage } from "@/lib/vehicle-media";
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { requireApprovedContactlessSession, consumeContactlessSession } from "@/lib/contactless-sim";
 import { prisma } from "@/lib/prisma";
 import { calculatePayment, money, POSValidationError, validateRequest } from "@/lib/pos/payment";
-import { getSellerSession, sellerToken, posOriginGuard } from "@/lib/pos/session";
+import { getSellerSession, SELLER_COOKIE, posOriginGuard } from "@/lib/pos/session";
 
-export async function POST(request: Request) {
+export async function POST(request: NextRequest) {
   const denied = posOriginGuard(request); if (denied) return denied;
-  const token = await sellerToken();
+  const token = request.cookies.get(SELLER_COOKIE)?.value;
   if (!await getSellerSession(token)) return NextResponse.json({error:"Vendedor no autorizado."},{status:401});
   try {
     let body: unknown;
