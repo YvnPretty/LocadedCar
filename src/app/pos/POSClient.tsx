@@ -27,7 +27,7 @@ import {
   X,
   Sparkles,
 } from "lucide-react";
-import SalesSummary from "./SalesSummary";
+import ShiftSummary from "./ShiftSummary";
 import { calculatePayment } from "@/lib/pos/payment";
 import "./pos.css";
 import POSTicketModal, { POSTicketData } from "@/components/POSTicketModal";
@@ -116,6 +116,7 @@ export default function POSClient({
   const [ticketData, setTicketData] = useState<POSTicketData | null>(null);
   const [isTicketOpen, setIsTicketOpen] = useState(false);
   const [showShiftDrawer, setShowShiftDrawer] = useState(false);
+  const [shiftClosed, setShiftClosed] = useState(false);
   const [time, setTime] = useState<string>("");
   const [contactlessSession, setContactlessSession] = useState<{
     id: string;
@@ -238,7 +239,7 @@ export default function POSClient({
 
   // Submit Sale / Process POS
   const handleProcessSale = async () => {
-    if (submitting.current) return;
+    if (submitting.current || shiftClosed) return;
     if (!selectedCar) {
       setErrorMsg("Seleccione un vehículo del catálogo.");
       return;
@@ -286,8 +287,7 @@ export default function POSClient({
         cambio: cambioEfectivo,
         descuento: descuentoComercial,
         plazoMeses: metodoPago === "financiamiento" ? plazoMeses : null,
-        notasVenta,
-        vendedorNombre: defaultVendedor.nombre
+        notasVenta
       };
 
       if (metodoPago === "contactless") {
@@ -429,16 +429,17 @@ export default function POSClient({
             </div>
             <div className="text-left hidden sm:block">
               <p className="font-bold text-[11px] text-ink leading-tight">{defaultVendedor.nombre}</p>
-              <p className="text-[9px] text-muted font-mono">Asesor Concierge</p>
+              <p className="text-[9px] text-muted font-mono">Vendedor autorizado</p>
             </div>
           </div>
 
           <button
             onClick={() => setShowShiftDrawer(!showShiftDrawer)}
+            disabled={loading || !!contactlessSession}
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-accent/20 hover:bg-accent/30 text-brand border border-accent/40 text-xs font-semibold backdrop-blur-md transition-all shadow-sm"
           >
             <TrendingUp size={14} />
-            <span className="hidden sm:inline">Historial</span>
+            <span className="hidden sm:inline">Corte de caja</span>
           </button>
 
           <ResumeLink
@@ -1129,10 +1130,10 @@ export default function POSClient({
 
             <button
               onClick={handleProcessSale}
-              disabled={loading || !selectedCar || selectedCar.estado !== "disponible" || (metodoPago === "contactless" && contactlessSession?.status === "pending")}
+              disabled={shiftClosed || loading || !selectedCar || selectedCar.estado !== "disponible" || (metodoPago === "contactless" && contactlessSession?.status === "pending")}
               className="w-full py-4 rounded-2xl font-black text-sm uppercase tracking-wider bg-gradient-to-r from-accent via-accent to-accent hover:from-accent hover:to-accent text-black shadow-lg shadow-accent/25 active:scale-[0.99] transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
             >
-              {loading ? (
+              {shiftClosed ? 'Turno cerrado · abre otro turno' : loading ? (
                 <>
                   <span className="w-4 h-4 rounded-full border-2 border-black border-t-transparent animate-spin"></span>
                   Registrando operación…
@@ -1187,17 +1188,17 @@ export default function POSClient({
                 <div className="flex items-center justify-between pb-4 border-b border-line">
                   <div className="flex items-center gap-2">
                     <TrendingUp size={18} className="text-brand" />
-                    <h3 className="font-bold text-ink text-base">Historial de operaciones</h3>
+                    <h3 className="font-bold text-ink text-base">Corte de caja del turno</h3>
                   </div>
                   <button
-                    onClick={() => setShowShiftDrawer(false)}
+                    onClick={() => { if (shiftClosed) window.location.reload(); else setShowShiftDrawer(false); }}
                     className="p-1 rounded-full text-muted hover:text-ink"
                   >
                     <X size={18} />
                   </button>
                 </div>
 
-                <SalesSummary />
+                <ShiftSummary onClosed={() => setShiftClosed(true)} />
               </div>
 
 

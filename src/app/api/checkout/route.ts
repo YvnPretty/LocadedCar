@@ -48,23 +48,14 @@ export async function POST(request: Request) {
 
       const reservado = await tx.vehiculo.updateMany({
         where: { id: vehiculo.id, estado: "disponible" },
-        data: { estado: "vendido" }
+        data: { estado: modalidad === modes[1] ? "apartado" : "vendido" }
       });
 
       if (reservado.count !== 1) {
         throw new Error("Esta unidad ya no está disponible; otro proceso la reservó primero.");
       }
 
-      let vendedor = await tx.vendedor.findFirst();
-      if (!vendedor) {
-        vendedor = await tx.vendedor.create({
-          data: {
-            nombre: "Asesor Concierge LocadedCar VIP",
-            usuario: "concierge_vip",
-            contrasena: randomUUID()
-          }
-        });
-      }
+      const vendedor = await tx.vendedor.upsert({where:{usuario:"web_concierge"},update:{},create:{nombre:"Canal web LocadedCar",usuario:"web_concierge",contrasena:randomUUID(),autorizado:false}});
 
       const cliente = await tx.cliente.upsert({
         where: { correo: correo.trim().toLowerCase() },

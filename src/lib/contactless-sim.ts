@@ -8,6 +8,7 @@ export interface ContactlessSession {
   amount: number;
   vehicle: string;
   vehicleId: string;
+  turnoId?: string;
   status: ContactlessStatus;
   createdAt: string;
   expiresAt: string;
@@ -24,7 +25,7 @@ globalStore.__locadedContactlessStore = store;
 
 const SESSION_TTL_MS = 10 * 60 * 1000;
 
-export function createContactlessSession(amount: number, vehicle: string, vehicleId: string): ContactlessSession {
+export function createContactlessSession(amount: number, vehicle: string, vehicleId: string, turnoId?: string): ContactlessSession {
   if (!Number.isFinite(amount) || money(amount) <= 0 || !Number.isSafeInteger(Math.round(amount * 100)) || !vehicleId.trim()) {
     throw new Error("El monto del pago sin contacto es inválido.");
   }
@@ -34,6 +35,7 @@ export function createContactlessSession(amount: number, vehicle: string, vehicl
     id: randomUUID(),
     amount: Math.round((amount + Number.EPSILON) * 100) / 100,
     vehicleId: vehicleId.trim(),
+    turnoId,
     vehicle: vehicle.trim().slice(0, 160) || "Vehículo LocadedCar",
     status: "pending",
     createdAt: new Date(now).toISOString(),
@@ -75,12 +77,12 @@ export function updateContactlessSession(
 }
 
 /** Server-side proof for this exact vehicle and amount; never trust the POS UI. */
-export function requireApprovedContactlessSession(id: string, vehicleId: string, amount: number) {
+export function requireApprovedContactlessSession(id: string, vehicleId: string, amount: number, turnoId?: string) {
   const session = getContactlessSession(id);
   if (!session || session.status !== "approved" || Date.now() >= Date.parse(session.expiresAt)) {
     throw new POSValidationError("Se requiere una sesión Tap iPhone aprobada y vigente.");
   }
-  if (session.vehicleId !== vehicleId || session.amount !== money(amount)) {
+  if (session.vehicleId !== vehicleId || session.amount !== money(amount) || (turnoId !== undefined && session.turnoId !== turnoId)) {
     throw new POSValidationError("La sesión Tap iPhone no corresponde al vehículo o al monto de esta venta.");
   }
 }

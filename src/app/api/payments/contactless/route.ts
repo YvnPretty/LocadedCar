@@ -1,9 +1,14 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { createContactlessSession } from "@/lib/contactless-sim";
+import { getSellerSession, SELLER_COOKIE, posOriginGuard } from "@/lib/pos/session";
+import { prisma } from "@/lib/prisma";
 
 export const runtime = "nodejs";
 
-export async function POST(request: Request) {
+export async function POST(request: NextRequest) {
+  const denied=posOriginGuard(request);if(denied)return denied;
+  const seller=await getSellerSession(request.cookies.get(SELLER_COOKIE)?.value);if(!seller)return NextResponse.json({error:"Vendedor no autorizado."},{status:401});
+  const turno=await prisma.turnoCaja.findUnique({where:{activoKey:seller.id}});if(!turno)return NextResponse.json({error:"Abre un turno."},{status:409});
   try {
     let body: { amount?: unknown; vehicle?: unknown; vehicleId?: unknown };
     try {
@@ -26,7 +31,7 @@ export async function POST(request: Request) {
       );
     }
 
-    const session = createContactlessSession(amount, vehicle, vehicleId);
+    const session = createContactlessSession(amount, vehicle, vehicleId, turno.id);
 
     return NextResponse.json({
       success: true,

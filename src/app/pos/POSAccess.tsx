@@ -1,0 +1,14 @@
+"use client";
+import {useState} from 'react';
+import Link from 'next/link';
+import {useRouter} from 'next/navigation';
+import {clearSessionDraft} from '@/hooks/useSessionState';
+export default function POSAccess({seller}:{seller:{nombre:string}|null}){
+ const [usuario,U]=useState(''),[password,P]=useState(''),[fondo,F]=useState('0'),[error,E]=useState(''),[busy,B]=useState(false);
+ const router=useRouter();
+ async function submit(e:React.FormEvent){e.preventDefault();B(true);E('');
+  try{const response=await fetch(seller?'/api/pos/turno':'/api/pos/session',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(seller?{fondo:Number(fondo)}:{usuario,password})});const data=await response.json();if(!response.ok)throw new Error(data.error);clearSessionDraft('pos');P('');router.refresh();}catch(err){E(err instanceof Error?err.message:'Error de conexión.');}finally{B(false);}
+ }
+ async function logout(){B(true);try{const res=await fetch('/api/pos/session',{method:'DELETE'});if(!res.ok)throw Error('No se pudo salir.');clearSessionDraft('pos');router.refresh();}catch(err){E(err instanceof Error?err.message:'Error de conexión.');}finally{B(false);}}
+ return <main className="min-h-[75vh] grid place-items-center p-6 bg-white text-ink"><section className="w-full max-w-md rounded-3xl border border-line p-8 shadow-sm space-y-5"><p className="text-xs uppercase tracking-widest text-brand">LocadedCar · Terminal POS</p><h1 className="text-3xl font-semibold">{seller?'Abrir turno':'Acceso de vendedores'}</h1><p className="text-sm text-muted">{seller?'Bienvenido, '+seller.nombre+'. Registra el fondo de efectivo inicial.':'Inicia sesión con una cuenta autorizada por administración.'}</p><form className="space-y-4" onSubmit={submit}>{seller?<label className="block text-sm">Fondo inicial (MXN)<input required type="number" min="0" step="0.01" value={fondo} onChange={e=>F(e.target.value)} className="mt-1 block w-full rounded-xl border border-line p-3"/></label>:<><label className="block text-sm">Usuario<input autoComplete="username" required value={usuario} onChange={e=>U(e.target.value)} className="mt-1 block w-full rounded-xl border border-line p-3"/></label><label className="block text-sm">Contraseña<input autoComplete="current-password" required type="password" value={password} onChange={e=>P(e.target.value)} className="mt-1 block w-full rounded-xl border border-line p-3"/></label></>}{error&&<p role="alert" className="text-red-700 text-sm">{error}</p>}<button disabled={busy} className="w-full rounded-xl bg-accent py-3 font-bold text-black disabled:opacity-50">{busy?'Procesando…':seller?'Abrir caja':'Ingresar'}</button></form>{seller?<button onClick={logout} disabled={busy} className="text-sm underline">Cambiar vendedor</button>:<Link href="/admin/vendedores" className="text-sm underline">Administrar vendedores</Link>}</section></main>;
+}

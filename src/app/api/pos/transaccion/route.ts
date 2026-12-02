@@ -1,18 +1,29 @@
 import { resolveVehicleImage } from "@/lib/vehicle-media";
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { requireApprovedContactlessSession, consumeContactlessSession } from "@/lib/contactless-sim";
 import { prisma } from "@/lib/prisma";
 import { calculatePayment, money, POSValidationError, validateRequest } from "@/lib/pos/payment";
+import { getSellerSession, SELLER_COOKIE, posOriginGuard } from "@/lib/pos/session";
 
-export async function POST(request: Request) {
+export async function POST(request: NextRequest) {
+  const denied = posOriginGuard(request); if (denied) return denied;
+  const token = request.cookies.get(SELLER_COOKIE)?.value;
+  if (!await getSellerSession(token)) return NextResponse.json({error:"Vendedor no autorizado."},{status:401});
   try {
     let body: unknown;
     try { body = await request.json(); } catch { throw new POSValidationError("JSON inválido."); }
-    const { contactlessSessionId, vehiculoId, colorVarianteId, cliente, modalidad, metodoPago, montoTotal, montoRecibido, descuento, plazoMeses, notasVenta, vendedorNombre } = validateRequest(body);
+    const { contactlessSessionId, vehiculoId, colorVarianteId, cliente, modalidad, metodoPago, montoTotal, montoRecibido, descuento, plazoMeses, notasVenta } = validateRequest(body);
     const clienteCorreo = cliente.correo;
 
     // Ejecución Atómica con Prisma $transaction
     const result = await prisma.$transaction(async (tx) => {
+      const vendedor = await getSellerSession(token, tx);
+      if (!vendedor) throw new POSValidationError("Vendedor no autorizado.");
+      const turno = await tx.turnoCaja.findUnique({where:{activoKey:vendedor.id}});
+      if (!turno) throw new POSValidationError("Abre un turno antes de vender.");
+      // Serializar el cobro frente al cierre de caja.
+      const lock = await tx.turnoCaja.updateMany({where:{id:turno.id,activoKey:vendedor.id,cierre:null},data:{activoKey:vendedor.id}});
+      if (lock.count!==1) throw new POSValidationError("El turno ya no está abierto.");
       // 1. Validar vehículo y bloqueo de concurrencia
       const vehiculo = await tx.vehiculo.findUnique({
         where: { id: vehiculoId },
@@ -28,7 +39,7 @@ export async function POST(request: Request) {
       if (colorVarianteId && !vehiculo.colores.some(c => c.id === colorVarianteId)) throw new POSValidationError("El color no pertenece al vehículo.");
       if (metodoPago === "efectivo" && montoRecibido < payment.total) throw new POSValidationError("El efectivo recibido es insuficiente.");
       if (metodoPago === "contactless") {
-        requireApprovedContactlessSession(contactlessSessionId, vehiculoId, payment.total);
+        requireApprovedContactlessSession(contactlessSessionId, vehiculoId, payment.total, turno.id);
       }
       const reservado = await tx.vehiculo.updateMany({
         where: { id: vehiculo.id, estado: "disponible" },
@@ -37,25 +48,6 @@ export async function POST(request: Request) {
 
       if (reservado.count !== 1) {
         throw new Error("Esta unidad ya no está disponible; otro proceso la reservó primero.");
-      }
-
-      // 2. Obtener o crear Vendedor en turno
-      let vendedor = await tx.vendedor.findFirst({
-        where: { nombre: vendedorNombre }
-      });
-
-      if (!vendedor) {
-        vendedor = await tx.vendedor.findFirst();
-      }
-
-      if (!vendedor) {
-        vendedor = await tx.vendedor.create({
-          data: {
-            nombre: vendedorNombre,
-            usuario: "pos_terminal_01",
-            contrasena: "pos_secure_hash_2026"
-          }
-        });
       }
 
       // 3. Upsert de Cliente
@@ -86,7 +78,11 @@ export async function POST(request: Request) {
           montoTotal: precioFinal,
           vehiculoId: vehiculo.id,
           clienteId: dbCliente.id,
-          vendedorId: vendedor.id
+          vendedorId: vendedor.id,
+          turnoId: turno.id,
+          modalidad, metodoPago,
+          colorNombre: vehiculo.colores.find(c=>c.id===colorVarianteId)?.nombre,
+          colorHex: vehiculo.colores.find(c=>c.id===colorVarianteId)?.hex
         },
         include: {
           vehiculo: true,

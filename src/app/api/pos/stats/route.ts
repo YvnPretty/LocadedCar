@@ -11,7 +11,7 @@ export async function GET() {
       include: {
         vehiculo: true,
         cliente: true,
-        vendedor: true
+        vendedor: { select: { id: true, nombre: true } }
       },
       orderBy: { fecha: "desc" }
     });

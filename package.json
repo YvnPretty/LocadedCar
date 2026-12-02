@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "npm run images:prepare && prisma generate && prisma db push && prisma db seed && tsx --test src/lib/vehicle-colors.test.ts && npm run test:checkout && next build",
+    "build": "npm run images:prepare && prisma generate && prisma db push && prisma db seed && tsx --test src/lib/vehicle-colors.test.ts && npm run test:checkout && npm run test:pos && next build",
     "start": "next start",
     "lint": "eslint",
     "postinstall": "prisma generate",
@@ -13,7 +13,8 @@
     "admin:setup": "tsx scripts/setup-admin.ts",
     "images:prepare": "node scripts/prepare-vehicle-images.mjs",
     "predev": "npm run images:prepare",
-    "test:checkout": "DATABASE_URL=file:./checkout-test.db prisma db push --skip-generate && DATABASE_URL=file:./checkout-test.db tsx scripts/check-checkout.ts"
+    "test:checkout": "DATABASE_URL=file:./checkout-test.db prisma db push --skip-generate && DATABASE_URL=file:./checkout-test.db tsx scripts/check-checkout.ts",
+    "test:pos": "DATABASE_URL=file:./pos-test.db prisma db push --skip-generate && DATABASE_URL=file:./pos-test.db tsx scripts/check-pos.ts"
   },
   "dependencies": {
     "@prisma/client": "^5.22.0",
