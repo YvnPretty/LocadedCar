@@ -28,7 +28,7 @@ export default function AdminSessionBoundary({ children, expiresAt }: { children
       if (!response.ok) throw new Error();
       if (typeof BroadcastChannel !== 'undefined') { const channel = new BroadcastChannel('locaded-admin'); channel.postMessage('logout'); channel.close(); }
       setLocked(true);
-      window.location.replace('/admin');
+      window.location.replace('/');
     } catch { setError('No se pudo cerrar la sesión. Intenta de nuevo.'); setBusy(false); }
   }
   if (locked) return <AdminAccessGate/>;

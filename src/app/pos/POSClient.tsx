@@ -65,12 +65,15 @@ interface POSClientProps {
   initialCars: Vehiculo[];
   initialClients: Cliente[];
   defaultVendedor: { id: string; nombre: string };
+  apertura: string;
+  fondo: number;
 }
 
 export default function POSClient({
   initialCars,
   initialClients,
   defaultVendedor,
+  apertura, fondo,
 }: POSClientProps) {
   // State
   const [cars, setCars] = useState<Vehiculo[]>(initialCars);
@@ -439,7 +442,7 @@ export default function POSClient({
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-accent/20 hover:bg-accent/30 text-brand border border-accent/40 text-xs font-semibold backdrop-blur-md transition-all shadow-sm"
           >
             <TrendingUp size={14} />
-            <span className="hidden sm:inline">Corte de caja</span>
+            <span className="hidden sm:inline">Caja y gastos</span>
           </button>
 
           <ResumeLink
@@ -452,6 +455,7 @@ export default function POSClient({
         </div>
       </header>
 
+      <div role="status" className="flex flex-wrap items-center justify-between gap-2 bg-emerald-50 text-[#203f30] px-4 py-3 text-sm border-b border-line"><span><b>{defaultVendedor.nombre}</b> inició turno · {new Date(apertura).toLocaleString("es-MX",{timeZone:"America/Mexico_City"})} · Fondo inicial {formatMXN(fondo)}</span><Link href="/reportes" className="font-semibold underline">Reportes diarios y semanales</Link></div>
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line/60 bg-white/40 backdrop-blur-md px-4 py-2.5 text-xs sm:text-sm">
         <p className="text-muted font-medium flex items-center gap-1.5">
           <Sparkles size={13} className="text-brand/70" />
@@ -1188,7 +1192,7 @@ export default function POSClient({
                 <div className="flex items-center justify-between pb-4 border-b border-line">
                   <div className="flex items-center gap-2">
                     <TrendingUp size={18} className="text-brand" />
-                    <h3 className="font-bold text-ink text-base">Corte de caja del turno</h3>
+                    <h3 className="font-bold text-ink text-base">Caja, gastos y cierre</h3>
                   </div>
                   <button
                     onClick={() => { if (shiftClosed) window.location.reload(); else setShowShiftDrawer(false); }}

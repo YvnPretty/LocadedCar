@@ -1,0 +1,1 @@
+import AccessPortal from '@/components/AccessPortal';export default function Page(){return <AccessPortal/>;}

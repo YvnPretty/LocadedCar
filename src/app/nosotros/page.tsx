@@ -1,4 +1,6 @@
-export default function Nosotros() {
+import { requireStaff } from '@/lib/operacion/access';
+export default async function Nosotros() {
+  await requireStaff();
   return (
     <main className="min-h-screen pt-10 pb-24 flex items-center justify-center">
       <div className="max-w-4xl mx-auto px-6 text-center">

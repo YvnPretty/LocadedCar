@@ -1,9 +1,11 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
+import { requestStaff,originDenied } from "@/lib/operacion/access";
 import { PrismaClient } from "@prisma/client";
 
 const prisma = new PrismaClient();
 
-export async function POST(request: Request) {
+export async function POST(request: NextRequest) {
+  const denied=originDenied(request);if(denied)return denied;if(!await requestStaff(request))return NextResponse.json({error:'Inicia sesión.'},{status:401});
   try {
     const body = await request.json();
     const nombre = String(body.nombre || "").trim();

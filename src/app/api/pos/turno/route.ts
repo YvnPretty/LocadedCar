@@ -4,12 +4,13 @@ import { getSellerSession, posOriginGuard, SELLER_COOKIE } from '@/lib/pos/sessi
 import { centavos, resumenTurno } from '@/lib/pos/turno';
 const headers={'Cache-Control':'no-store'};
 const fail=(error:string,status=400)=>NextResponse.json({error},{status,headers});
+const serializeGastos=(gastos:{id:string;fecha:Date;concepto:string;categoria:string;metodo:string;montoCentavos:bigint;referencia:string|null}[])=>gastos.map(({montoCentavos,...g})=>({...g,monto:Number(montoCentavos)/100}));
 const selectVentas={montoTotal:true,metodoPago:true,id:true,fecha:true,vehiculo:{select:{marca:true,modelo:true}}} as const;
 export async function GET(req:NextRequest){
  const seller=await getSellerSession(req.cookies.get(SELLER_COOKIE)?.value);if(!seller)return fail('Inicia sesión como vendedor.',401);
- const turno=await prisma.turnoCaja.findUnique({where:{activoKey:seller.id},include:{transacciones:{select:selectVentas,orderBy:{fecha:'desc'}}}});
+ const turno=await prisma.turnoCaja.findUnique({where:{activoKey:seller.id},include:{transacciones:{select:selectVentas,orderBy:{fecha:'desc'}},gastos:{orderBy:{fecha:'desc'}}}});
  if(!turno)return NextResponse.json({turno:null},{headers});
- return NextResponse.json({turno:{id:turno.id,apertura:turno.apertura,resumen:resumenTurno(turno.fondoCentavos,turno.transacciones),ventas:turno.transacciones}},{headers});
+ return NextResponse.json({turno:{id:turno.id,apertura:turno.apertura,resumen:resumenTurno(turno.fondoCentavos,turno.transacciones,turno.gastos),ventas:turno.transacciones,gastos:serializeGastos(turno.gastos)}},{headers});
 }
 export async function POST(req:NextRequest){
  const denied=posOriginGuard(req);if(denied)return denied;
@@ -36,11 +37,11 @@ export async function PATCH(req:NextRequest){
    const cierre=new Date();
    const changed=await tx.turnoCaja.updateMany({where:{id:turnoId,activoKey:v.id,cierre:null},data:{activoKey:null,cierre}});
    if(changed.count!==1)throw new Error('El turno ya está cerrado o no te pertenece.');
-   const turno=await tx.turnoCaja.findUniqueOrThrow({where:{id:turnoId},include:{transacciones:{select:selectVentas}}});
-   const resumen=resumenTurno(turno.fondoCentavos,turno.transacciones);
+   const turno=await tx.turnoCaja.findUniqueOrThrow({where:{id:turnoId},include:{transacciones:{select:selectVentas},gastos:true}});
+   const resumen=resumenTurno(turno.fondoCentavos,turno.transacciones,turno.gastos);
    const esperadoCentavos=centavos(resumen.esperado);
    const diferenciaCentavos=contadoCentavos-esperadoCentavos;
-   const result={id:turno.id,vendedor:v.nombre,apertura:turno.apertura,cierre,...resumen,contado:Number(contadoCentavos)/100,diferencia:Number(diferenciaCentavos)/100};
+   const result={id:turno.id,vendedor:v.nombre,apertura:turno.apertura,cierre,...resumen,contado:Number(contadoCentavos)/100,diferencia:Number(diferenciaCentavos)/100,ventas:turno.transacciones,gastosDetalle:serializeGastos(turno.gastos)};
    await tx.turnoCaja.update({where:{id:turno.id},data:{contadoCentavos,esperadoCentavos,diferenciaCentavos,corteJson:JSON.stringify(result)}});
    return result;
   });

@@ -1,7 +1,9 @@
+import { requireStaff } from '@/lib/operacion/access';
 import { Phone, Mail, MapPin } from "lucide-react";
 import ContactoForm from "./ContactoForm";
 
-export default function Contacto() {
+export default async function Contacto() {
+  await requireStaff();
   return (
     <main className="min-h-screen pt-10 pb-24">
       <div className="max-w-6xl mx-auto px-6">

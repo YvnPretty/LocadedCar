@@ -1,10 +1,14 @@
 import { resolveVehicleImage } from "@/lib/vehicle-media";
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
+import { requestStaff,originDenied } from "@/lib/operacion/access";
 import { prisma } from "@/lib/prisma";
 import { getVehicleColors } from "@/lib/vehicle-colors";
 import { randomUUID } from "node:crypto";
 
-export async function POST(request: Request) {
+export async function POST(request: NextRequest) {
+  const denied=originDenied(request);if(denied)return denied;
+  const staff=await requestStaff(request);if(!staff)return NextResponse.json({error:'Inicia sesión.'},{status:401});
+  if(staff.role!=='admin')return NextResponse.json({error:'Registra la venta desde el POS con tu turno abierto.'},{status:403});
   try {
     const body = await request.json();
     const { 

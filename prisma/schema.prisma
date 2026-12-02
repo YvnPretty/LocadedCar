@@ -144,6 +144,21 @@ model TurnoCaja {
   esperadoCentavos BigInt?
   diferenciaCentavos BigInt?
   corteJson String?
+  gastos GastoCaja[]
   transacciones Transaccion[]
   @@index([vendedorId, apertura])
+}
+
+model GastoCaja {
+ id String @id @default(uuid())
+ turnoId String
+ turno TurnoCaja @relation(fields:[turnoId],references:[id])
+ fecha DateTime @default(now())
+ concepto String
+ categoria String
+ metodo String
+ montoCentavos BigInt
+ referencia String?
+ @@index([turnoId,fecha])
+ @@index([fecha])
 }

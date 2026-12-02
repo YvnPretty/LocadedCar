@@ -1,5 +1,7 @@
+import { requireStaff } from '@/lib/operacion/access';
 import { vehicleMedia } from '@/lib/vehicle-media';
-export default function ImageCredits() {
+export default async function ImageCredits() {
+  await requireStaff();
   return <main className="mx-auto max-w-4xl px-6 pb-20 pt-10 text-ink">
     <h1 className="mb-4 text-3xl font-semibold">Fotografías del catálogo</h1>
     <p className="mb-8 text-muted">Las fotografías de referencia corresponden al modelo indicado. No acreditan el año, color, equipamiento ni estado de una unidad concreta. El año mostrado pertenece al registro de inventario. Las variantes del Audi son ilustraciones de configuración del proyecto.</p>

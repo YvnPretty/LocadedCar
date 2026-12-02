@@ -1,3 +1,5 @@
+import { redirect } from 'next/navigation';
+import { requireStaff } from '@/lib/operacion/access';
 import { PrismaClient } from "@prisma/client";
 import CheckoutClient from "./CheckoutClient";
 
@@ -9,6 +11,7 @@ export default async function CheckoutPage({
 }: {
   searchParams: Promise<{ vehiculoId?: string }>;
 }) {
+  const staff=await requireStaff();if(staff.role==='seller')redirect('/pos');
   const { vehiculoId } = await searchParams;
 
   const cars = await prisma.vehiculo.findMany({

@@ -3,12 +3,20 @@ import { writeFile } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
 import { prisma } from '../src/lib/prisma';
 import { POST } from '../src/app/api/checkout/route';
+import { NextRequest } from 'next/server';
+import { hashPassword } from '../src/lib/admin/password';
+import { loginAdmin,ADMIN_COOKIE } from '../src/lib/admin/session';
 
 async function main() {
   const nonce = randomUUID();
   const email = `checkout-test-${nonce}@example.invalid`;
   let id: string | undefined;
+  const username='checkout-'+nonce; const prevRender=process.env.RENDER_EXTERNAL_URL,prevRailway=process.env.RAILWAY_PUBLIC_DOMAIN;delete process.env.RENDER_EXTERNAL_URL;delete process.env.RAILWAY_PUBLIC_DOMAIN;
   try {
+    await prisma.adminLoginLimit.deleteMany({where:{key:'admin-login'}});
+    await prisma.adminAccount.create({data:{username,passwordHash:await hashPassword('checkout-test-password-2026')}});
+    const login=await loginAdmin(username,'checkout-test-password-2026');if(login.status!==200)throw Error('Login de prueba falló');
+    const unauthorized=await POST(new NextRequest('http://localhost/api/checkout',{method:'POST',headers:{origin:'http://localhost'},body:'{}'}));assert.equal(unauthorized.status,401);
     const car = await prisma.vehiculo.create({ data: {
       marca: 'Toyota', modelo: 'GR Supra', anio: 2020, precio: 1250000,
       tipo: 'deportivo', imagenUrl: '/vehicles/catalog-1.jpg',
@@ -18,8 +26,8 @@ async function main() {
     const data = { vehiculoId: id, colorVarianteId: car.colores[0].id, colorNombre: 'Azul Racing',
       nombre: 'Prueba automatizada', correo: email, telefono: '0000000000',
       modalidad: 'Liquidación Total 100%', metodoPago: 'Tarjeta de Crédito / Débito', montoTotal: 1 };
-    const request = () => new Request('http://localhost/api/checkout', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data)
+    const request = () => new NextRequest('http://localhost/api/checkout', {
+      method: 'POST', headers: { 'Content-Type': 'application/json', origin:'http://localhost', cookie:ADMIN_COOKIE+'='+login.token }, body: JSON.stringify(data)
     });
     const response = await POST(request());
     const receipt = await response.json();
@@ -57,7 +65,9 @@ async function main() {
       await prisma.vehiculo.deleteMany({ where: { id } });
     }
     await prisma.cliente.deleteMany({ where: { correo: email } });
-    await prisma.$disconnect();
+    await prisma.adminAccount.deleteMany({where:{username}});
+    await prisma.adminLoginLimit.deleteMany({where:{key:'admin-login'}});
+    await prisma.$disconnect();if(prevRender!==undefined)process.env.RENDER_EXTERNAL_URL=prevRender;if(prevRailway!==undefined)process.env.RAILWAY_PUBLIC_DOMAIN=prevRailway;
   }
 }
 main().catch(error => { console.error(error); process.exitCode = 1; });

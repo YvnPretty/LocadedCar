@@ -1,3 +1,4 @@
+import { requireStaff } from '@/lib/operacion/access';
 import { vehicleName } from "@/lib/vehicle-media";
 import { prisma } from "@/lib/prisma";
 import { notFound } from "next/navigation";
@@ -11,6 +12,7 @@ import CarMediaViewer from "@/components/CarMediaViewer";
 export const dynamic = 'force-dynamic';
 
 export default async function DetalleVehiculo({ params }: { params: Promise<{ id: string }> }) {
+  await requireStaff();
   const { id } = await params;
   
   const car = await prisma.vehiculo.findUnique({
