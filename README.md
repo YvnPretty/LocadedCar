@@ -2,6 +2,12 @@
 ### *Plataforma Premium de Exhibición, Catálogo y Adquisición de Vehículos Deportivos de Alta Gama*
 
 <p align="center">
+  <a href="https://locadedcar.onrender.com/"><img src="https://img.shields.io/badge/Render-Abrir%20LocadedCar-46E3B7?style=for-the-badge&logo=render&logoColor=black" alt="Abrir LocadedCar en Render" /></a>
+</p>
+
+**Aplicación:** [https://locadedcar.onrender.com/](https://locadedcar.onrender.com/)
+
+<p align="center">
   <img src="https://images.unsplash.com/photo-1614162692292-7ac56d7f7f1e?q=80&w=2000&auto=format&fit=crop" alt="LocadedCar Banner" width="100%" style="border-radius: 16px;" />
 </p>
 
@@ -372,16 +378,21 @@ Abre en tu navegador: [http://localhost:3000](http://localhost:3000)
 
 ### Despliegue en producción
 
-La aplicación está publicada en Railway:
+Acceso a la aplicación alojada en Render:
 
-**[https://locadedcar-production.up.railway.app](https://locadedcar-production.up.railway.app)**
+**[https://locadedcar.onrender.com/](https://locadedcar.onrender.com/)**
 
-Rutas principales:
+Rutas principales (requieren credenciales):
 
-- [Catálogo](https://locadedcar-production.up.railway.app/catalogo)
-- [Checkout](https://locadedcar-production.up.railway.app/checkout)
-- [Panel administrativo](https://locadedcar-production.up.railway.app/admin)
-- [Auditoría de ventas](https://locadedcar-production.up.railway.app/admin/ventas)
+- [Acceso al sistema](https://locadedcar.onrender.com/)
+- [Panel administrativo](https://locadedcar.onrender.com/admin)
+- [Vendedores y cortes](https://locadedcar.onrender.com/admin/vendedores)
+- [Terminal POS](https://locadedcar.onrender.com/pos)
+- [Reportes diarios y semanales](https://locadedcar.onrender.com/reportes)
+- [Catálogo](https://locadedcar.onrender.com/catalogo)
+- [Checkout](https://locadedcar.onrender.com/checkout)
+- [Auditoría de ventas](https://locadedcar.onrender.com/admin/ventas)
+
 
 ### 6. Compilar y Levantar en Producción
 ```bash
